@@ -1,0 +1,31 @@
+name: Auto Comment on Label
+
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Check label and comment
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${{ github.event.label.name }}" == "completed" ]]; then
+            COMMENT="This issue has been resolved. Thank you for your contribution!"
+          elif [[ "${{ github.event.label.name }}" == "feature" ]]; then
+            COMMENT="Thank you for the feature request. We will consider including this in a future release."
+          elif [[ "${{ github.event.label.name }}" == "wontfix" ]]; then
+            COMMENT="After review, we have decided not to address this issue at this time."
+          else
+            echo "No matching label, skipping."
+            exit 0
+          fi
+          curl -X POST \
+            -H "Authorization: token $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github.v3+json" \
+            https://api.github.com/repos/${{ github.repository }}/issues/${{ github.event.issue.number }}/comments \
+            -d "{\"body\": \"$COMMENT\"}"
